@@ -102,6 +102,16 @@ def png(caminho, n):
 URL_APP = "https://ivilanova.github.io/painel-economico/"
 
 
+def ja_enviado(topico, titulo):
+    """Evita aviso repetido quando a rotina é disparada por mais de um agendador."""
+    try:
+        url = f"https://ntfy.sh/{topico}/json?poll=1&since=50m"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=coletar.UA), timeout=30) as r:
+            return any(json.loads(l).get("title") == titulo for l in r.read().decode().splitlines() if l)
+    except Exception:
+        return False
+
+
 def avisar(eventos, novidades):
     """De manhã: resumo do dia. Nas demais rodadas: só se saiu dado novo."""
     topico = os.environ.get("NTFY_TOPICO")
@@ -119,6 +129,9 @@ def avisar(eventos, novidades):
             return
         texto = texto_alerta([], novidades)
         titulo, prioridade, tags = "Saiu dado novo: " + ", ".join(n["nome"] for n in novidades)[:120], 4, ["chart_with_upwards_trend"]
+    if ja_enviado(topico, titulo):
+        print("  aviso já enviado há pouco; não repete")
+        return
     corpo = json.dumps({"topic": topico, "title": titulo, "message": texto[:3900], "priority": prioridade,
                         "tags": tags, "click": URL_APP}, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request("https://ntfy.sh/", data=corpo, headers={"Content-Type": "application/json"})

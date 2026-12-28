@@ -7,6 +7,11 @@ on:
     - cron: "7 15 * * *"
     - cron: "7 22 * * *"
   workflow_dispatch:
+    inputs:
+      avisar:
+        description: Mandar aviso ao celular
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -28,10 +33,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - name: Coletar dados e gerar o app (avisa o celular só nas rodadas agendadas)
+      - name: Coletar dados e gerar o app (avisa o celular nas rodadas agendadas ou com avisar=true)
         env:
           NTFY_TOPICO: ${{ secrets.NTFY_TOPICO }}
-        run: python gerar_app.py --arquivo estado/brasil.json ${{ github.event_name == 'schedule' && '--avisar' || '' }}
+        run: python gerar_app.py --arquivo estado/brasil.json ${{ (github.event_name == 'schedule' || inputs.avisar) && '--avisar' || '' }}
       - name: Guardar dados (detecta o que é novo na próxima rodada)
         run: |
           git config user.name "github-actions[bot]"
