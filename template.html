@@ -366,7 +366,7 @@ function grafico(el, def) {
   // botões de período: mostra os últimos N anos (o eixo vertical se ajusta à janela)
   const fimT = Date.parse(toDate(last));
   return anos => ch.dispatchAction({type: 'dataZoom', dataZoomIndex: [0, 1],
-    startValue: anos ? fimT - anos * 365.25 * 864e5 : Date.parse(toDate(S[ids[0]].dados[0][0])), endValue: fimT});
+    startValue: anos === 'ini' ? Date.parse(toDate(ini)) : anos ? fimT - anos * 365.25 * 864e5 : Date.parse(toDate(S[ids[0]].dados[0][0])), endValue: fimT});
 }
 
 const cont = document.getElementById('secoes');
@@ -378,17 +378,19 @@ SECOES.forEach(([id, titulo, defs]) => {
   defs.forEach(def => {
     const ids = def.s.filter(x => S[x]); if (!ids.length) return;
     const s0 = S[ids[0]], d = s0.dados, [p, v] = d[d.length - 1];
+    const iniEf = def.ini && def.ini < p ? def.ini : null; // gráfico abre num período menor que o histórico
     const card = document.createElement('div'); card.className = 'card'; card.dataset.series = ' ' + ids.join(' ') + ' ';
     const fontes = [...new Set(ids.map(x => S[x].fonte.replace(' (calc.)', '')))].join(', ');
     card.innerHTML = `<button class="btn">Tabela</button><h3>${def.t}</h3>
       <div class="meta">${s0.unidade} · ${rotulo(d[0][0], s0.freq)} a ${rotulo(p, s0.freq)} · último: <b>${nf(v, decimais(s0))}</b> · ${fontes}</div>
-      <div class="periodos">${[1, 5, 10, 20, 0].map(a => `<button data-a="${a}">${a ? a + 'a' : 'Tudo'}</button>`).join('')}</div>
+      <div class="periodos">${iniEf ? `<button data-a="ini" class="on">Desde ${iniEf.slice(0, 4)}</button>` : ''}${[1, 5, 10, 20, 0].map(a =>
+        `<button data-a="${a}"${!a && !iniEf ? ' class="on"' : ''}>${a ? a + 'a' : 'Tudo'}</button>`).join('')}</div>
       <div class="chart"></div><div class="tbl-wrap"></div>`;
     g.appendChild(card);
     const janela = grafico(card.querySelector('.chart'), def);
     card.querySelectorAll('.periodos button').forEach(b => b.onclick = () => {
       card.querySelectorAll('.periodos button').forEach(x => x.classList.toggle('on', x === b));
-      janela(+b.dataset.a);
+      janela(b.dataset.a === 'ini' ? 'ini' : +b.dataset.a);
     });
     const btn = card.querySelector('.btn'), tw = card.querySelector('.tbl-wrap');
     btn.onclick = () => {
