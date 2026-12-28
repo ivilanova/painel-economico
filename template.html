@@ -88,6 +88,8 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--ink2); f
 footer { text-align: center; margin-top: 32px; }
 .topo { background: var(--surface); border: 1px solid var(--ring); color: var(--ink); border-radius: 20px;
   font-size: 14px; padding: 10px 22px; cursor: pointer; }
+.neg { color: #d92d2e; }
+@media (prefers-color-scheme: dark) { .neg { color: #ef6a6b; } }
 .sobe { color: #257de0; font-weight: 600; } .desce { color: #d92d2e; font-weight: 600; }
 @media (prefers-color-scheme: dark) { .sobe { color: #4f9ef0; } .desce { color: #ef6a6b; } }
 .autor { font-size: 13px; color: var(--ink2); margin: 0 0 4px; }
@@ -160,6 +162,7 @@ document.getElementById('btn-atualizar').onclick = async () => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const td = (v, d, neg = v != null && v < 0) => `<td${neg ? ' class="neg"' : ''}>`; // célula vermelha se negativa
 const nf = (v, d=2) => v == null ? '–' : v.toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
 function decimais(s) { const u = s.unidade; return (u === 'pontos' || u.startsWith('US$ milhões') || u === 'R$/m²') ? 0 : (u === 'R$/US$' ? 4 : 2); }
 function rotulo(p, f) {
@@ -292,7 +295,7 @@ function tabelaSerie(def) {
   const per = Object.keys(mapa).sort().reverse();
   const f = S[ids[0]].freq;
   return '<table><tr><th>Período</th>' + ids.map((id, i) => `<th>${def.n ? def.n[i] : 'Valor'}</th>`).join('') + '</tr>' +
-    per.map(p => `<tr><td>${rotulo(p, f)}</td>` + ids.map((id, i) => `<td>${nf(mapa[p][i], decimais(S[id]))}</td>`).join('') + '</tr>').join('') + '</table>';
+    per.map(p => `<tr><td>${rotulo(p, f)}</td>` + ids.map((id, i) => `${td(mapa[p][i])}${nf(mapa[p][i], decimais(S[id]))}</td>`).join('') + '</tr>').join('') + '</table>';
 }
 
 function grafico(el, def) {
@@ -518,8 +521,8 @@ document.getElementById('kpis').addEventListener('click', e => {
       MESES.map(m => `<th>${m}</th>`).join('') + `<th>Ano ${a}</th></tr>` +
       LINHAS.map(([id, lab, un, modo, dec]) => id.startsWith('#') ? grp(id, n) :
         `<tr>${rot(lab, un)}` +
-        MESES.map((_, i) => `<td>${nf((IDX[id][a] || {})[i + 1], dec)}</td>`).join('') +
-        `<td><b>${nf(agregado(id, modo, a), dec)}</b></td></tr>`).join('') + '</table>';
+        MESES.map((_, i) => { const x = (IDX[id][a] || {})[i + 1]; return `${td(x)}${nf(x, dec)}</td>`; }).join('') +
+        (x => `${td(x)}<b>${nf(x, dec)}</b></td></tr>`)(agregado(id, modo, a))).join('') + '</table>';
   }
   sel.onchange = mensal; mensal();
 
@@ -528,7 +531,7 @@ document.getElementById('kpis').addEventListener('click', e => {
   document.getElementById('anual-tbl').innerHTML = '<table class="tt"><tr><th>Indicador</th>' +
     anos.map(a => `<th>${a}</th>`).join('') + '</tr>' +
     LINHAS.map(([id, lab, un, modo, dec]) => id.startsWith('#') ? grp(id, anos.length + 1) :
-      `<tr>${rot(lab, un)}` + anos.map(a => `<td>${nf(agregado(id, modo, a), dec)}</td>`).join('') + '</tr>').join('') + '</table>';
+      `<tr>${rot(lab, un)}` + anos.map(a => { const x = agregado(id, modo, a); return `${td(x)}${nf(x, dec)}</td>`; }).join('') + '</tr>').join('') + '</table>';
   const w = document.getElementById('anual-wrap'); w.scrollLeft = w.scrollWidth; // abre nos anos recentes
 })();
 </script>
