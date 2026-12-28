@@ -28,7 +28,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python gerar_app.py --arquivo estado/brasil.json
+      - name: Coletar dados e gerar o app (avisa o celular só nas rodadas agendadas)
+        env:
+          NTFY_TOPICO: ${{ secrets.NTFY_TOPICO }}
+        run: python gerar_app.py --arquivo estado/brasil.json ${{ github.event_name == 'schedule' && '--avisar' || '' }}
       - name: Guardar dados (detecta o que é novo na próxima rodada)
         run: |
           git config user.name "github-actions[bot]"

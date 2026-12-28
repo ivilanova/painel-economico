@@ -84,6 +84,8 @@ SGS = [
     ("Fiscal", 5727, "nominal", "Déficit nominal 12m (+ = déficit)", "% PIB", "M"),
 ]
 ESCALA = {"pib_rs_anual": 1e-12, "pib_mensal": 1e-3}
+# Antes do Plano Real (jul/1994) o BCB publica valores em cruzeiros reais: 1 real = 2.750 CR$.
+EM_CRUZEIRO_REAL = {"dolar"}
 
 
 # ---------------------------------------------------------------- IBGE / SIDRA
@@ -234,6 +236,8 @@ def coletar():
         try:
             dados = sgs(cod)
             esc = ESCALA.get(sid, 1)
+            if sid in EM_CRUZEIRO_REAL:
+                dados = [[p, v / 2750 if p < "1994-07" else v] for p, v in dados]
             add(sid, grupo, nome, un, fr, [[p, v * esc] for p, v in dados], f"BCB/SGS {cod}")
             print(f"  ok {sid} ({len(dados)})")
         except Exception as e:

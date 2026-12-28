@@ -76,6 +76,10 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--ink2); f
 .note { color: var(--ink2); font-size: 12px; margin-top: 8px; }
 #focus-tbl, #agenda-tbl { overflow-x: auto; }
 #agenda-tbl td:nth-child(3) { white-space: normal; min-width: 160px; }
+.periodos { display: flex; gap: 4px; margin: 0 0 4px; }
+.periodos button { background: none; border: 1px solid var(--ring); color: var(--ink2); border-radius: 12px;
+  font-size: 12px; padding: 3px 10px; cursor: pointer; min-width: 38px; }
+.periodos button.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .atualizar { float: right; font-size: 13px; padding: 5px 12px; margin-top: 2px; }
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 @media (max-width: 700px) {
@@ -320,7 +324,7 @@ function grafico(el, def) {
   ch.setOption({
     animation: false, color: PAL, backgroundColor: 'transparent',
     textStyle: {fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif', color: INK2},
-    grid: {left: 8, right: 16, top: multi ? 34 : 14, bottom: 56, containLabel: true},
+    grid: {left: 8, right: 16, top: multi ? 34 : 14, bottom: TOQUE ? 70 : 56, containLabel: true},
     legend: multi ? {top: 0, left: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: {color: INK2, fontSize: 12},
       formatter: n => `${n}: ${lastVal[n]}`} : undefined,
     tooltip: {trigger: 'axis', axisPointer: {type: tipo === 'bar' ? 'shadow' : 'line', lineStyle: {color: AXIS}},
@@ -334,7 +338,8 @@ function grafico(el, def) {
       splitLine: {lineStyle: {color: GRID}}},
     // no celular o arrasto vertical precisa rolar a página: zoom só pela barra inferior
     dataZoom: [{type: 'inside', disabled: TOQUE, startValue: ini ? toDate(ini) : undefined},
-               {type: 'slider', height: 18, bottom: 6, startValue: ini ? toDate(ini) : undefined,
+               {type: 'slider', height: TOQUE ? 30 : 18, bottom: 6, startValue: ini ? toDate(ini) : undefined,
+                brushSelect: !TOQUE, handleSize: TOQUE ? '140%' : '100%', moveHandleSize: TOQUE ? 12 : 7,
                 borderColor: GRID, textStyle: {color: INK2}, labelFormatter: v => new Date(v).getFullYear()}],
     series,
   });
@@ -347,6 +352,10 @@ function grafico(el, def) {
     }, 120);
   });
   charts.push(ch);
+  // botões de período: mostra os últimos N anos (o eixo vertical se ajusta à janela)
+  const fimT = Date.parse(toDate(last));
+  return anos => ch.dispatchAction({type: 'dataZoom', dataZoomIndex: [0, 1],
+    startValue: anos ? fimT - anos * 365.25 * 864e5 : Date.parse(toDate(S[ids[0]].dados[0][0])), endValue: fimT});
 }
 
 const cont = document.getElementById('secoes');
@@ -362,9 +371,14 @@ SECOES.forEach(([id, titulo, defs]) => {
     const fontes = [...new Set(ids.map(x => S[x].fonte.replace(' (calc.)', '')))].join(', ');
     card.innerHTML = `<button class="btn">Tabela</button><h3>${def.t}</h3>
       <div class="meta">${s0.unidade} · ${rotulo(d[0][0], s0.freq)} a ${rotulo(p, s0.freq)} · último: <b>${nf(v, decimais(s0))}</b> · ${fontes}</div>
+      <div class="periodos">${[1, 5, 10, 20, 0].map(a => `<button data-a="${a}">${a ? a + 'a' : 'Tudo'}</button>`).join('')}</div>
       <div class="chart"></div><div class="tbl-wrap"></div>`;
     g.appendChild(card);
-    grafico(card.querySelector('.chart'), def);
+    const janela = grafico(card.querySelector('.chart'), def);
+    card.querySelectorAll('.periodos button').forEach(b => b.onclick = () => {
+      card.querySelectorAll('.periodos button').forEach(x => x.classList.toggle('on', x === b));
+      janela(+b.dataset.a);
+    });
     const btn = card.querySelector('.btn'), tw = card.querySelector('.tbl-wrap');
     btn.onclick = () => {
       if (!tw.innerHTML) tw.innerHTML = tabelaSerie(def);

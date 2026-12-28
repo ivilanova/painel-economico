@@ -8,10 +8,14 @@ GitHub Pages. Também pode rodar no PC para testar:
     python gerar_app.py --arquivo estado/brasil.json
                                         (guarda os dados nesse arquivo; é o que o
                                          GitHub usa, separado do dados/ do PC)
+    python gerar_app.py --avisar        (manda notificação ao celular pelo ntfy;
+                                         tópico na variável de ambiente NTFY_TOPICO)
 """
 import json
+import os
 import struct
 import sys
+import urllib.request
 import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -20,6 +24,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 import agenda  # noqa: E402
 import coletar  # noqa: E402
+from rodar_diario import texto_alerta  # noqa: E402
 
 SITE = BASE / "site"
 BRT = timezone(timedelta(hours=-3))
@@ -93,16 +98,45 @@ def png(caminho, n):
 
 
 # ------------------------------------------------------------------ montagem
+# ------------------------------------------------------------------ avisos no celular (ntfy)
+URL_APP = "https://ivilanova.github.io/painel-economico/"
+
+
+def avisar(eventos, novidades):
+    """De manhã: resumo do dia. Nas demais rodadas: só se saiu dado novo."""
+    topico = os.environ.get("NTFY_TOPICO")
+    if not topico:
+        print("  aviso não enviado: NTFY_TOPICO não definido")
+        return
+    manha = datetime.now(BRT).hour < 10
+    if manha:
+        texto = texto_alerta(eventos, novidades)
+        if texto.startswith("Nenhuma divulgação"):
+            return
+        titulo, prioridade, tags = "Painel Econômico – agenda do dia", 3, ["calendar"]
+    else:
+        if not novidades:
+            return
+        texto = texto_alerta([], novidades)
+        titulo, prioridade, tags = "Saiu dado novo: " + ", ".join(n["nome"] for n in novidades)[:120], 4, ["chart_with_upwards_trend"]
+    corpo = json.dumps({"topic": topico, "title": titulo, "message": texto[:3900], "priority": prioridade,
+                        "tags": tags, "click": URL_APP}, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request("https://ntfy.sh/", data=corpo, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        print("  aviso enviado:", r.status, titulo)
+
+
 def main():
     args = sys.argv[1:]
     if "--arquivo" in args:
         coletar.ARQ = BASE / args[args.index("--arquivo") + 1]
+    novas = []
     if "--sem-coletar" in args:
         dados = json.loads(coletar.ARQ.read_text(encoding="utf-8"))
     else:
         antes = coletar.ARQ.read_text(encoding="utf-8") if coletar.ARQ.exists() else None
         print("Coletando séries...")
-        dados, _ = coletar.coletar()
+        dados, novas = coletar.coletar()
         # se nada mudou além do horário, mantém o arquivo antigo (evita commits inúteis)
         if antes:
             velho = json.loads(antes)
@@ -128,6 +162,11 @@ def main():
     (SITE / ".nojekyll").write_text("", encoding="utf-8")
     for n in (180, 192, 512):
         png(SITE / "icones" / f"icone-{n}.png", n)
+    if "--avisar" in args:
+        try:
+            avisar(eventos, novas)
+        except Exception as e:
+            print("  falha ao avisar:", e)
     print(f"App gerado em {SITE} ({len(html) // 1024} KB) · {len(novidades)} novidade(s) hoje")
 
 
