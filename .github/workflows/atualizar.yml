@@ -37,7 +37,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add estado/brasil.json
-          git diff --cached --quiet || (git commit -m "Dados atualizados" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Dados atualizados"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; sleep 5; done
+          echo "::warning::dados não gravados no repositório (o app foi publicado mesmo assim)"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
