@@ -58,7 +58,7 @@ def main():
     print(titulo, "\n" + texto)
     if "--enviar" in sys.argv:
         topico = os.environ["NTFY_TOPICO"]
-        corpo = json.dumps({"topic": topico, "title": titulo, "message": texto, "priority": 2,
+        corpo = json.dumps({"topic": topico, "title": titulo, "message": texto, "priority": 3,
                             "tags": ["money_with_wings"], "click": URL_APP}, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request("https://ntfy.sh/", data=corpo, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=30) as r:
