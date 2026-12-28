@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel Econômico – Brasil</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="icon" href="icones/icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Painel Econ.">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+  --good: #006c10; --bad: #b42324; --warn-bg: #fff6e0; --today-bg: #fde8e8; --new-bg: #e6f4ea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+    --good: #53c556; --bad: #eb6263; --warn-bg: #2e2612; --today-bg: #3a1a1a; --new-bg: #13301b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 20px 28px 8px; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+.sub { color: var(--ink2); font-size: 13px; }
+nav { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 8px 28px;
+  border-bottom: 1px solid var(--ring); display: flex; gap: 6px; flex-wrap: wrap; }
+nav a { color: var(--ink2); text-decoration: none; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
+nav a:hover { background: var(--surface); color: var(--ink); }
+main { padding: 16px 28px 60px; max-width: 1500px; }
+section { margin-top: 28px; scroll-margin-top: 56px; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
+.card h3 { font-size: 14px; margin: 0; }
+.card .meta { color: var(--ink2); font-size: 12px; margin: 2px 0 6px; }
+.chart { height: 320px; }
+.btn { background: none; border: 1px solid var(--ring); color: var(--ink2); border-radius: 6px;
+  font-size: 12px; padding: 3px 9px; cursor: pointer; float: right; }
+.btn:hover { color: var(--ink); }
+.tbl-wrap { max-height: 320px; overflow: auto; margin-top: 8px; display: none; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { position: sticky; top: 0; background: var(--surface); color: var(--ink2); font-weight: 600; }
+.tt th:first-child, .tt td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.tt th:first-child { z-index: 2; }
+.tt tr.grp td { font-weight: 600; color: var(--ink); padding-top: 12px; border-bottom: 1px solid var(--axis); }
+.tt td .un { color: var(--ink2); font-size: 11px; margin-left: 4px; }
+.big-table.card { padding: 0; }
+.big-table .note { padding: 0 16px 12px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.kpi .v { font-size: 24px; font-weight: 600; margin-top: 2px; }
+.kpi .l { color: var(--ink2); font-size: 12px; }
+.kpi .d { font-size: 12px; margin-top: 2px; }
+.up { color: var(--good); } .down { color: var(--bad); }
+.alert { border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; border: 1px solid var(--ring); }
+.alert.hoje { background: var(--today-bg); }
+.alert.prox { background: var(--warn-bg); }
+.alert.novo { background: var(--new-bg); }
+.alert b { display: block; margin-bottom: 4px; }
+.alert ul { margin: 0; padding-left: 20px; }
+.tag { font-size: 11px; color: var(--ink2); }
+.big-table { max-height: 640px; overflow: auto; }
+.note { color: var(--ink2); font-size: 12px; margin-top: 8px; }
+#focus-tbl, #agenda-tbl { overflow-x: auto; }
+#agenda-tbl td:nth-child(3) { white-space: normal; min-width: 160px; }
+.atualizar { float: right; font-size: 13px; padding: 5px 12px; margin-top: 2px; }
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+@media (max-width: 700px) {
+  header { padding: 14px 14px 6px; }
+  h1 { font-size: 19px; }
+  nav { padding: 6px 10px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav a { white-space: nowrap; padding: 6px 10px; }
+  main { padding: 8px 10px calc(40px + env(safe-area-inset-bottom)); }
+  section { margin-top: 22px; scroll-margin-top: 48px; }
+  .card { padding: 12px; }
+  .chart { height: 270px; }
+  .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .kpi .v { font-size: 20px; }
+  .big-table { max-height: 70vh; }
+  .tt td:first-child { white-space: normal; min-width: 128px; max-width: 140px; font-size: 12px; line-height: 1.25; }
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn atualizar" id="btn-atualizar" title="Buscar a versão mais recente">↻ Atualizar</button>
+  <h1>Painel Econômico – Brasil</h1>
+  <div class="sub">Série histórica desde 1994 · atualizado em <span id="upd"></span> · fontes: BCB, IBGE, FipeZap, Yahoo Finance</div>
+</header>
+<nav id="nav"></nav>
+<main>
+  <section id="alertas"><h2>Alertas e agenda</h2><div id="alert-box"></div></section>
+  <section id="resumo"><h2>Resumo – último dado de cada indicador</h2><div class="kpis" id="kpis"></div></section>
+  <div id="secoes"></div>
+  <section id="focus"><h2>Expectativas do mercado (Boletim Focus)</h2><div class="card"><div id="focus-tbl"></div></div></section>
+  <section id="mensal"><h2>Tabela mensal – <select id="ano-sel" class="btn" style="float:none;font-size:15px;padding:2px 6px"></select></h2>
+    <div class="card big-table"><div id="mensal-tbl"></div>
+    <div class="note">Coluna “Ano”: inflação mensal = acumulado no ano; balança e transações correntes = soma do ano; demais = último dado do ano. Dados trimestrais aparecem no último mês do trimestre (mar, jun, set, dez).</div></div>
+  </section>
+  <section id="anual"><h2>Tabela anual 1994 – hoje</h2>
+    <div class="card big-table" id="anual-wrap"><div id="anual-tbl"></div>
+    <div class="note">Mesmos critérios da coluna “Ano” da tabela mensal. Ano corrente = parcial (até o último dado disponível). Ibovespa em pontos; 1994–95 na escala atual do índice.</div></div>
+  </section>
+  <section id="agenda-full"><h2>Agenda completa (próximos 45 dias)</h2><div class="card"><div id="agenda-tbl"></div>
+    <div class="note">“~” = data estimada pelo padrão histórico (BCB, FGV e FipeZap não publicam calendário em API). IBGE e Copom = datas oficiais.</div></div></section>
+</main>
+<script>/*ECHARTS*/</script>
+<script>
+const DADOS = /*DADOS*/;
+const AGENDA = /*AGENDA*/;
+const NOVIDADES = /*NOVIDADES*/;
+const S = DADOS.series;
+
+const DARK = matchMedia('(prefers-color-scheme: dark)').matches;
+const PAL = DARK
+  ? ['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263']
+  : ['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'];
+const INK = DARK ? '#efefef' : '#191919', INK2 = DARK ? '#9c9c9c' : '#666666';
+const GRID = DARK ? '#303030' : '#e7e7e7', AXIS = DARK ? '#474747' : '#c2c2c2';
+const SURF = DARK ? '#191919' : '#ffffff';
+const TOQUE = matchMedia('(pointer: coarse)').matches;
+
+// ----------------------------------------------------------- app (PWA): atualizar e funcionar offline
+document.getElementById('btn-atualizar').onclick = async () => {
+  const b = document.getElementById('btn-atualizar'); b.textContent = '↻ Buscando…';
+  try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {}
+  location.reload();
+};
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const nf = (v, d=2) => v == null ? '–' : v.toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+function decimais(s) { const u = s.unidade; return (u === 'pontos' || u.startsWith('US$ milhões') || u === 'R$/m²') ? 0 : (u === 'R$/US$' ? 4 : 2); }
+function rotulo(p, f) {
+  const [a, m] = p.split('-').map(Number);
+  if (f === 'A') return String(a);
+  if (f === 'T') return `${Math.floor((m - 1) / 3) + 1}º tri ${a}`;
+  return `${MESES[m - 1]}/${a}`;
+}
+const toDate = p => p + '-01';
+
+// ----------------------------------------------------------- definição dos gráficos
+const SECOES = [
+  ['atividade', 'Atividade – PIB', [
+    {t: 'PIB – crescimento real anual', s: ['pib_var_anual'], tipo: 'bar'},
+    {t: 'PIB nominal anual', s: ['pib_rs_anual'], tipo: 'bar'},
+    {t: 'PIB – variação trimestral (com ajuste sazonal)', s: ['pib_tri_qoq'], tipo: 'bar', ini: '2010-01'},
+    {t: 'IBC-Br – prévia mensal do PIB', s: ['ibcbr']},
+  ]],
+  ['demanda', 'PIB pela ótica da demanda (C + I + G + X − M)', [
+    {t: 'Composição do PIB – participação de cada componente', s: ['cn_part_93404','cn_part_93405','cn_part_93406','cn_part_93407','cn_part_93408'],
+     n: ['Consumo famílias (C)','Governo (G)','Investimento (I)','Exportações (X)','Importações (−M)']},
+    {t: 'Crescimento real: PIB, C, I e G (vs mesmo tri. do ano anterior)', s: ['cn_var_90707','cn_var_93404','cn_var_93406','cn_var_93405'],
+     n: ['PIB','Consumo famílias (C)','Investimento (I)','Governo (G)'], ini: '2010-01'},
+    {t: 'Crescimento real: exportações e importações', s: ['cn_var_93407','cn_var_93408'], n: ['Exportações','Importações'], ini: '2010-01'},
+    {t: 'Nível de investimento – taxa de investimento (FBCF / PIB)', s: ['taxa_invest']},
+  ]],
+  ['inflacao', 'Inflação', [
+    {t: 'IPCA e IGP-M – acumulado em 12 meses', s: ['ipca_12m','igpm_12m'], n: ['IPCA','IGP-M'], ini: '1996-01'},
+    {t: 'IPCA e IGP-M – inflação no ano', s: ['ipca_ano','igpm_ano'], n: ['IPCA','IGP-M'], tipo: 'bar', ini: '1995-01'},
+    {t: 'IPCA – variação mensal', s: ['ipca_m'], tipo: 'bar', ini: '2015-01'},
+    {t: 'IGP-M – variação mensal', s: ['igpm_m'], tipo: 'bar', ini: '2015-01'},
+  ]],
+  ['juros', 'Juros e câmbio', [
+    {t: 'Taxa Selic efetiva (anualizada)', s: ['selic'], ini: '1996-01'},
+    {t: 'Dólar – PTAX média mensal', s: ['dolar']},
+  ]],
+  ['bolsa', 'Bolsa – Ibovespa', [
+    {t: 'Ibovespa – fechamento mensal', s: ['ibovespa']},
+    {t: 'Ibovespa – variação em 12 meses', s: ['ibovespa_12m'], tipo: 'bar', ini: '2005-01'},
+  ]],
+  ['externo', 'Balança comercial e setor externo', [
+    {t: 'Exportações e importações – total anual', s: ['bal_exp_ano','bal_imp_ano'], n: ['Exportações','Importações'], tipo: 'bar'},
+    {t: 'Saldo da balança comercial – anual', s: ['bal_saldo_ano'], tipo: 'bar'},
+    {t: 'Exportações e importações – mensal', s: ['bal_exp','bal_imp'], n: ['Exportações','Importações'], ini: '2015-01'},
+    {t: 'Saldo da balança comercial – mensal', s: ['bal_saldo'], tipo: 'bar', ini: '2015-01'},
+    {t: 'Transações correntes – saldo mensal', s: ['trans_corr'], tipo: 'bar', ini: '2010-01'},
+    {t: 'Reservas internacionais', s: ['reservas']},
+  ]],
+  ['credito', 'Crédito, inadimplência e endividamento', [
+    {t: 'Inadimplência (atrasos > 90 dias)', s: ['inad_total','inad_pf','inad_pj'], n: ['Total','Pessoas físicas','Empresas']},
+    {t: 'Endividamento e comprometimento de renda das famílias', s: ['endiv_fam','endiv_fam_sh','comprom_renda'],
+     n: ['Endividamento c/ habitacional','Endividamento s/ habitacional','Comprometimento de renda']},
+    {t: 'Endividamento: crédito / PIB (famílias × empresas)', s: ['credito_pib','credito_pf_pib','credito_pj_pib'],
+     n: ['Total','Famílias (PF)','Empresas (PJ)']},
+  ]],
+  ['fiscal', 'Contas públicas', [
+    {t: 'Dívida pública (% do PIB)', s: ['divida_bruta','divida_liquida'], n: ['Dívida bruta (gov. geral)','Dívida líquida (setor público)']},
+    {t: 'Déficit primário e nominal em 12 meses (+ = déficit, − = superávit)', s: ['primario','nominal'], n: ['Primário','Nominal']},
+  ]],
+  ['trabalho', 'Mercado de trabalho', [
+    {t: 'Taxa de desocupação (PNAD Contínua)', s: ['desemprego']},
+  ]],
+  ['imoveis', 'Imóveis – Rio de Janeiro e São Paulo (FipeZap residencial)', [
+    {t: 'Preço de venda – variação em 12 meses × IPCA', s: ['imov_venda_12m_rj','imov_venda_12m_sp','ipca_12m'], n: ['Rio de Janeiro','São Paulo','IPCA 12m'], ini: '2009-01'},
+    {t: 'Aluguel – variação em 12 meses × IPCA', s: ['imov_aluguel_12m_rj','imov_aluguel_12m_sp','ipca_12m'], n: ['Rio de Janeiro','São Paulo','IPCA 12m'], ini: '2009-01'},
+    {t: 'Preço médio de venda (R$/m²)', s: ['imov_venda_m2_rj','imov_venda_m2_sp'], n: ['Rio de Janeiro','São Paulo']},
+    {t: 'Aluguel médio (R$/m² por mês)', s: ['imov_aluguel_m2_rj','imov_aluguel_m2_sp'], n: ['Rio de Janeiro','São Paulo']},
+  ]],
+];
+
+// ----------------------------------------------------------- navegação
+const nav = document.getElementById('nav');
+[['alertas','Alertas'],['resumo','Resumo'], ...SECOES.map(x => [x[0], x[1].split(' – ')[0].split(' (')[0]]),
+ ['focus','Focus'],['mensal','Tabela mensal'],['anual','Tabela anual'],['agenda-full','Agenda']].forEach(([id, t]) => {
+  const a = document.createElement('a'); a.href = '#' + id; a.textContent = t; nav.appendChild(a);
+});
+document.getElementById('upd').textContent = DADOS.atualizado.split(' ')[0].split('-').reverse().join('/') + ' ' + DADOS.atualizado.split(' ')[1];
+
+// ----------------------------------------------------------- alertas
+(function () {
+  const box = document.getElementById('alert-box');
+  const fmtD = d => d.split('-').reverse().join('/');
+  let html = '';
+  if (NOVIDADES.length) {
+    html += `<div class="alert novo"><b>Saiu hoje – painel já atualizado</b><ul>` + NOVIDADES.map(n =>
+      `<li>${n.nome}: <b style="display:inline">${nf(n.valor, decimais(n))} ${n.unidade}</b> (${rotulo(n.periodo, n.freq)}; anterior ${nf(n.anterior, decimais(n))})</li>`).join('') + `</ul></div>`;
+  }
+  const hoje = AGENDA.filter(e => e.dias === 0);
+  if (hoje.length) html += `<div class="alert hoje"><b>Hoje</b><ul>` + hoje.map(e =>
+    `<li>${e.estimada ? '~ ' : ''}${e.evento}${e.hora ? ' às ' + e.hora : ''} <span class="tag">(${e.fonte})</span></li>`).join('') + `</ul></div>`;
+  const prox = AGENDA.filter(e => e.dias > 0 && e.dias <= 7 && !e.evento.startsWith('Boletim Focus'));
+  if (prox.length) html += `<div class="alert prox"><b>Próximos 7 dias</b><ul>` + prox.map(e =>
+    `<li>Daqui a ${e.dias} dia${e.dias > 1 ? 's' : ''} (${fmtD(e.data)}): ${e.estimada ? '~ ' : ''}${e.evento} <span class="tag">(${e.fonte})</span></li>`).join('') + `</ul></div>`;
+  if (!html) html = '<div class="note">Nenhum alerta para hoje.</div>';
+  box.innerHTML = html;
+
+  document.getElementById('agenda-tbl').innerHTML = '<table><tr><th>Data</th><th>Em</th><th>Evento</th><th>Fonte</th></tr>' +
+    AGENDA.map(e => `<tr><td>${e.estimada ? '~ ' : ''}${fmtD(e.data)}${e.hora ? ' ' + e.hora : ''}</td><td>${e.dias === 0 ? 'hoje' : e.dias + ' d'}</td><td style="text-align:left">${e.evento}</td><td>${e.fonte}</td></tr>`).join('') + '</table>';
+})();
+
+// ----------------------------------------------------------- KPIs
+(function () {
+  const ks = [['pib_var_anual','PIB (ano)'],['pib_tri_qoq','PIB trimestre'],['ipca_12m','IPCA 12m'],['igpm_12m','IGP-M 12m'],
+    ['selic','Selic efetiva'],['dolar','Dólar médio'],['ibovespa','Ibovespa'],['desemprego','Desemprego'],
+    ['taxa_invest','Taxa de investimento'],['inad_pf','Inadimplência PF'],['endiv_fam','Endividamento famílias'],
+    ['divida_bruta','Dívida bruta'],['bal_saldo_ano','Saldo comercial (ano)'],['imov_venda_12m_rj','Imóveis RJ 12m'],
+    ['imov_venda_12m_sp','Imóveis SP 12m'],['imov_aluguel_12m_rj','Aluguel RJ 12m'],['imov_aluguel_12m_sp','Aluguel SP 12m']];
+  const el = document.getElementById('kpis');
+  ks.forEach(([id, lab]) => {
+    const s = S[id]; if (!s) return;
+    const d = s.dados, [p, v] = d[d.length - 1], ant = d.length > 1 ? d[d.length - 2][1] : null;
+    const dec = decimais(s), delta = ant == null ? null : v - ant;
+    const un = s.unidade.startsWith('%') ? '%' : '';
+    if (s.unidade !== '%' && s.unidade.startsWith('%')) lab += ` (${s.unidade.slice(1).trim()})`;
+    const dTxt = delta == null ? '' : `${delta >= 0 ? '▲' : '▼'} ${nf(Math.abs(delta), dec)} vs anterior`;
+    el.insertAdjacentHTML('beforeend', `<div class="card kpi"><div class="l">${lab} · ${rotulo(p, s.freq)}</div>
+      <div class="v">${nf(v, dec)}${un}</div><div class="d l">${dTxt}</div></div>`);
+  });
+  const u = DADOS.ultimos || {};
+  if (u['Selic meta']) el.insertAdjacentHTML('beforeend', `<div class="card kpi"><div class="l">Selic meta (vigente)</div><div class="v">${nf(u['Selic meta'])}%</div><div class="d l">vigente até a próxima reunião</div></div>`);
+  if (u['Dólar PTAX']) el.insertAdjacentHTML('beforeend', `<div class="card kpi"><div class="l">Dólar PTAX · ${u['Dólar PTAX (data)']}</div><div class="v">R$ ${nf(u['Dólar PTAX'], 4)}</div><div class="d l">último fechamento</div></div>`);
+})();
+
+// ----------------------------------------------------------- gráficos
+const charts = [];
+function tabelaSerie(def) {
+  const ids = def.s.filter(id => S[id]);
+  const mapa = {};
+  ids.forEach((id, i) => S[id].dados.forEach(([p, v]) => { (mapa[p] = mapa[p] || {})[i] = v; }));
+  const per = Object.keys(mapa).sort().reverse();
+  const f = S[ids[0]].freq;
+  return '<table><tr><th>Período</th>' + ids.map((id, i) => `<th>${def.n ? def.n[i] : 'Valor'}</th>`).join('') + '</tr>' +
+    per.map(p => `<tr><td>${rotulo(p, f)}</td>` + ids.map((id, i) => `<td>${nf(mapa[p][i], decimais(S[id]))}</td>`).join('') + '</tr>').join('') + '</table>';
+}
+
+function grafico(el, def) {
+  const ids = def.s.filter(id => S[id]);
+  const tipo = def.tipo || 'line';
+  const f = S[ids[0]].freq, dec = decimais(S[ids[0]]);
+  const multi = ids.length > 1;
+  const ALVO = Math.max(8, Math.min(36, Math.round(el.clientWidth / 22))); // nº de rótulos por série na janela (menos no celular)
+  const nomes = ids.map((id, i) => def.n ? def.n[i] : S[id].nome);
+  const lastVal = {};
+  ids.forEach((id, i) => { const d = S[id].dados; lastVal[nomes[i]] = nf(d[d.length - 1][1], dec); });
+  // passo de rotulagem por série, conforme a janela de zoom
+  function passos(ini, fim) {
+    return ids.map(id => {
+      const n = S[id].dados.filter(([p]) => { const t = Date.parse(toDate(p)); return t >= ini && t <= fim; }).length;
+      return Math.max(1, Math.ceil(n / ALVO));
+    });
+  }
+  function montarSeries(st) {
+    return ids.map((id, i) => {
+      const dados = S[id].dados, N = dados.length;
+      const rotula = idx => (N - 1 - idx) % st[i] === 0; // último ponto sempre rotulado
+      return {
+        name: nomes[i], type: tipo,
+        data: dados.map(([p, v]) => ({value: [toDate(p), v], label: {position: v < 0 ? 'bottom' : 'top'}})),
+        showSymbol: true, symbol: 'circle',
+        symbolSize: tipo === 'line' ? (v, p) => rotula(p.dataIndex) ? 5 : 0 : undefined,
+        label: {show: true, fontSize: 10, color: INK2, distance: 4,
+          formatter: p => rotula(p.dataIndex) ? nf(p.value[1], dec) : ''},
+        labelLayout: {hideOverlap: true},
+        lineStyle: {width: 2}, emphasis: {focus: 'series'},
+        itemStyle: tipo === 'bar' ? {borderRadius: [2, 2, 0, 0], color: multi ? PAL[i] : (p => p.value[1] < 0 ? PAL[7] : PAL[0])} : {color: PAL[i]},
+        barMaxWidth: 18, barGap: '10%',
+      };
+    });
+  }
+  const last = S[ids[0]].dados[S[ids[0]].dados.length - 1][0];
+  const ini = def.ini && def.ini < last ? def.ini : undefined;
+  const t0 = ini ? Date.parse(toDate(ini)) : -Infinity;
+  const series = montarSeries(passos(t0, Infinity));
+  const ch = echarts.init(el, null, {renderer: 'canvas'});
+  ch.setOption({
+    animation: false, color: PAL, backgroundColor: 'transparent',
+    textStyle: {fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif', color: INK2},
+    grid: {left: 8, right: 16, top: multi ? 34 : 14, bottom: 56, containLabel: true},
+    legend: multi ? {top: 0, left: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: {color: INK2, fontSize: 12},
+      formatter: n => `${n}: ${lastVal[n]}`} : undefined,
+    tooltip: {trigger: 'axis', axisPointer: {type: tipo === 'bar' ? 'shadow' : 'line', lineStyle: {color: AXIS}},
+      backgroundColor: SURF, borderColor: GRID, textStyle: {color: INK, fontSize: 12},
+      formatter: ps => {
+        const d = ps[0].value[0].slice(0, 7);
+        return `<b>${rotulo(d, f)}</b><br>` + ps.map(p => `${p.marker}${p.seriesName}: <b>${nf(p.value[1], dec)}</b> ${S[ids[p.seriesIndex]].unidade}`).join('<br>');
+      }},
+    xAxis: {type: 'time', axisLine: {lineStyle: {color: AXIS}}, axisLabel: {color: INK2, hideOverlap: true}, splitLine: {show: false}},
+    yAxis: {type: 'value', scale: tipo !== 'bar', axisLabel: {color: INK2, formatter: v => v.toLocaleString('pt-BR')},
+      splitLine: {lineStyle: {color: GRID}}},
+    // no celular o arrasto vertical precisa rolar a página: zoom só pela barra inferior
+    dataZoom: [{type: 'inside', disabled: TOQUE, startValue: ini ? toDate(ini) : undefined},
+               {type: 'slider', height: 18, bottom: 6, startValue: ini ? toDate(ini) : undefined,
+                borderColor: GRID, textStyle: {color: INK2}, labelFormatter: v => new Date(v).getFullYear()}],
+    series,
+  });
+  let tmr;
+  ch.on('datazoom', () => {
+    clearTimeout(tmr);
+    tmr = setTimeout(() => {
+      const dz = ch.getOption().dataZoom[0];
+      ch.setOption({series: montarSeries(passos(dz.startValue, dz.endValue))});
+    }, 120);
+  });
+  charts.push(ch);
+}
+
+const cont = document.getElementById('secoes');
+SECOES.forEach(([id, titulo, defs]) => {
+  const sec = document.createElement('section'); sec.id = id;
+  sec.innerHTML = `<h2>${titulo}</h2><div class="grid"></div>`;
+  cont.appendChild(sec);
+  const g = sec.querySelector('.grid');
+  defs.forEach(def => {
+    const ids = def.s.filter(x => S[x]); if (!ids.length) return;
+    const s0 = S[ids[0]], d = s0.dados, [p, v] = d[d.length - 1];
+    const card = document.createElement('div'); card.className = 'card';
+    const fontes = [...new Set(ids.map(x => S[x].fonte.replace(' (calc.)', '')))].join(', ');
+    card.innerHTML = `<button class="btn">Tabela</button><h3>${def.t}</h3>
+      <div class="meta">${s0.unidade} · ${rotulo(d[0][0], s0.freq)} a ${rotulo(p, s0.freq)} · último: <b>${nf(v, decimais(s0))}</b> · ${fontes}</div>
+      <div class="chart"></div><div class="tbl-wrap"></div>`;
+    g.appendChild(card);
+    grafico(card.querySelector('.chart'), def);
+    const btn = card.querySelector('.btn'), tw = card.querySelector('.tbl-wrap');
+    btn.onclick = () => {
+      if (!tw.innerHTML) tw.innerHTML = tabelaSerie(def);
+      const on = tw.style.display !== 'block';
+      tw.style.display = on ? 'block' : 'none'; btn.textContent = on ? 'Ocultar tabela' : 'Tabela';
+    };
+  });
+});
+addEventListener('resize', () => charts.forEach(c => c.resize()));
+
+// ----------------------------------------------------------- Focus
+(function () {
+  const F = DADOS.focus || {}, ks = Object.keys(F);
+  if (!ks.length) { document.getElementById('focus-tbl').textContent = 'Sem dados.'; return; }
+  const anos = [...new Set(ks.flatMap(k => Object.keys(F[k].anos)))].sort();
+  const lab = {'IPCA': 'IPCA (%)', 'Selic': 'Selic fim de ano (%)', 'PIB Total': 'PIB (%)', 'Câmbio': 'Dólar fim de ano (R$)'};
+  document.getElementById('focus-tbl').innerHTML = `<div class="meta">Mediana das projeções · boletim de ${F[ks[0]].data.split('-').reverse().join('/')}</div>` +
+    '<table><tr><th>Indicador</th>' + anos.map(a => `<th>${a}</th>`).join('') + '</tr>' +
+    ks.map(k => `<tr><td>${lab[k] || k}</td>` + anos.map(a => `<td>${nf(F[k].anos[a])}</td>`).join('') + '</tr>').join('') + '</table>';
+})();
+
+// ----------------------------------------------------------- tabelas mensal e anual (indicadores nas linhas)
+(function () {
+  // [id, rótulo, unidade, modo do "Ano" (comp|soma|ult|media), decimais] ou ['# Grupo']
+  const LINHAS = [
+    ['# Atividade'],
+    ['pib_var_anual', 'PIB – crescimento real', '%', 'ult', 2],
+    ['pib_rs_anual', 'PIB nominal', 'R$ tri', 'ult', 2],
+    ['pib_tri_qoq', 'PIB – var. trimestral (dessaz.)', '%', 'ult', 2],
+    ['cn_var_90707', 'PIB – var. vs mesmo tri. ano ant.', '%', 'ult', 2],
+    ['ibcbr', 'IBC-Br', 'índice', 'media', 2],
+    ['# PIB pela demanda (var. real vs mesmo tri. ano ant.)'],
+    ['cn_var_93404', 'Consumo das famílias (C)', '%', 'ult', 2],
+    ['cn_var_93406', 'Investimento – FBCF (I)', '%', 'ult', 2],
+    ['cn_var_93405', 'Consumo do governo (G)', '%', 'ult', 2],
+    ['cn_var_93407', 'Exportações (X)', '%', 'ult', 2],
+    ['cn_var_93408', 'Importações (M)', '%', 'ult', 2],
+    ['taxa_invest', 'Taxa de investimento (FBCF/PIB)', '% PIB', 'media', 1],
+    ['# Inflação'],
+    ['ipca_m', 'IPCA – mensal (Ano = acumulado)', '%', 'comp', 2],
+    ['ipca_12m', 'IPCA – 12 meses', '%', 'ult', 2],
+    ['igpm_m', 'IGP-M – mensal (Ano = acumulado)', '%', 'comp', 2],
+    ['igpm_12m', 'IGP-M – 12 meses', '%', 'ult', 2],
+    ['# Juros, câmbio e bolsa'],
+    ['selic', 'Selic efetiva', '% a.a.', 'ult', 2],
+    ['dolar', 'Dólar PTAX (média do mês)', 'R$', 'ult', 4],
+    ['ibovespa', 'Ibovespa (fechamento)', 'pontos', 'ult', 0],
+    ['ibovespa_12m', 'Ibovespa – var. 12 meses', '%', 'ult', 1],
+    ['# Setor externo'],
+    ['bal_exp', 'Exportações (Ano = soma)', 'US$ mi', 'soma', 0],
+    ['bal_imp', 'Importações (Ano = soma)', 'US$ mi', 'soma', 0],
+    ['bal_saldo', 'Saldo comercial (Ano = soma)', 'US$ mi', 'soma', 0],
+    ['trans_corr', 'Transações correntes (Ano = soma)', 'US$ mi', 'soma', 0],
+    ['reservas', 'Reservas internacionais', 'US$ mi', 'ult', 0],
+    ['# Trabalho'],
+    ['desemprego', 'Desemprego (PNAD)', '%', 'ult', 1],
+    ['# Crédito e endividamento'],
+    ['inad_total', 'Inadimplência – total', '%', 'ult', 2],
+    ['inad_pf', 'Inadimplência – famílias (PF)', '%', 'ult', 2],
+    ['inad_pj', 'Inadimplência – empresas (PJ)', '%', 'ult', 2],
+    ['endiv_fam', 'Endividamento famílias (c/ habit.)', '% renda', 'ult', 1],
+    ['endiv_fam_sh', 'Endividamento famílias (s/ habit.)', '% renda', 'ult', 1],
+    ['comprom_renda', 'Comprometimento de renda', '% renda', 'ult', 1],
+    ['credito_pf_pib', 'Crédito famílias / PIB', '% PIB', 'ult', 1],
+    ['credito_pj_pib', 'Crédito empresas / PIB', '% PIB', 'ult', 1],
+    ['# Contas públicas'],
+    ['divida_bruta', 'Dívida bruta', '% PIB', 'ult', 1],
+    ['divida_liquida', 'Dívida líquida', '% PIB', 'ult', 1],
+    ['primario', 'Déficit primário 12m (+ = déficit)', '% PIB', 'ult', 2],
+    ['nominal', 'Déficit nominal 12m (+ = déficit)', '% PIB', 'ult', 2],
+    ['# Imóveis (FipeZap)'],
+    ['imov_venda_12m_rj', 'Venda RJ – var. 12m', '%', 'ult', 2],
+    ['imov_venda_12m_sp', 'Venda SP – var. 12m', '%', 'ult', 2],
+    ['imov_aluguel_12m_rj', 'Aluguel RJ – var. 12m', '%', 'ult', 2],
+    ['imov_aluguel_12m_sp', 'Aluguel SP – var. 12m', '%', 'ult', 2],
+    ['imov_venda_m2_rj', 'Venda RJ – preço médio', 'R$/m²', 'ult', 0],
+    ['imov_venda_m2_sp', 'Venda SP – preço médio', 'R$/m²', 'ult', 0],
+    ['imov_aluguel_m2_rj', 'Aluguel RJ – médio', 'R$/m²', 'ult', 2],
+    ['imov_aluguel_m2_sp', 'Aluguel SP – médio', 'R$/m²', 'ult', 2],
+  ].filter(l => l[0].startsWith('#') || S[l[0]]);
+
+  // índice: id -> {ano -> {mes(1..12) -> valor}}
+  const IDX = {};
+  LINHAS.forEach(([id]) => {
+    if (id.startsWith('#')) return;
+    const s = S[id], m = IDX[id] = {};
+    s.dados.forEach(([p, v]) => {
+      const a = p.slice(0, 4); let mes = +p.slice(5, 7);
+      if (s.freq === 'T') mes += 2;          // trimestre -> último mês
+      if (s.freq === 'A') mes = 0;           // anual -> só coluna Ano
+      (m[a] = m[a] || {})[mes] = v;
+    });
+  });
+  function agregado(id, modo, a) {
+    const m = IDX[id][a]; if (!m) return null;
+    if (m[0] != null) return m[0];
+    const vs = Object.keys(m).map(Number).sort((x, y) => x - y).map(k => m[k]);
+    if (!vs.length) return null;
+    if (modo === 'comp') return (vs.reduce((f, v) => f * (1 + v / 100), 1) - 1) * 100;
+    if (modo === 'soma') return vs.reduce((x, y) => x + y, 0);
+    if (modo === 'media') return vs.reduce((x, y) => x + y, 0) / vs.length;
+    return vs[vs.length - 1];
+  }
+  const grp = (t, n) => `<tr class="grp"><td>${t.slice(2)}</td><td colspan="${n - 1}"></td></tr>`;
+  const rot = (lab, un) => `<td>${lab}<span class="un">${un}</span></td>`;
+
+  // ---- mensal
+  const fim = new Date().getFullYear();
+  const sel = document.getElementById('ano-sel');
+  for (let a = fim; a >= 1994; a--) sel.insertAdjacentHTML('beforeend', `<option>${a}</option>`);
+  function mensal() {
+    const a = sel.value, n = 14;
+    document.getElementById('mensal-tbl').innerHTML = '<table class="tt"><tr><th>Indicador</th>' +
+      MESES.map(m => `<th>${m}</th>`).join('') + `<th>Ano ${a}</th></tr>` +
+      LINHAS.map(([id, lab, un, modo, dec]) => id.startsWith('#') ? grp(id, n) :
+        `<tr>${rot(lab, un)}` +
+        MESES.map((_, i) => `<td>${nf((IDX[id][a] || {})[i + 1], dec)}</td>`).join('') +
+        `<td><b>${nf(agregado(id, modo, a), dec)}</b></td></tr>`).join('') + '</table>';
+  }
+  sel.onchange = mensal; mensal();
+
+  // ---- anual
+  const anos = []; for (let a = 1994; a <= fim; a++) anos.push(String(a));
+  document.getElementById('anual-tbl').innerHTML = '<table class="tt"><tr><th>Indicador</th>' +
+    anos.map(a => `<th>${a}</th>`).join('') + '</tr>' +
+    LINHAS.map(([id, lab, un, modo, dec]) => id.startsWith('#') ? grp(id, anos.length + 1) :
+      `<tr>${rot(lab, un)}` + anos.map(a => `<td>${nf(agregado(id, modo, a), dec)}</td>`).join('') + '</tr>').join('') + '</table>';
+  const w = document.getElementById('anual-wrap'); w.scrollLeft = w.scrollWidth; // abre nos anos recentes
+})();
+</script>
+</body>
+</html>
