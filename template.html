@@ -80,6 +80,14 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--ink2); f
 .periodos button { background: none; border: 1px solid var(--ring); color: var(--ink2); border-radius: 12px;
   font-size: 12px; padding: 3px 10px; cursor: pointer; min-width: 38px; }
 .periodos button.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.kpi[data-ir] { cursor: pointer; }
+.kpi[data-ir]:active { transform: scale(0.98); }
+.kpi[data-ir] > .l:first-child::after { content: ' ›'; }
+@keyframes piscar { 0%, 60% { box-shadow: 0 0 0 3px #257de0; } 100% { box-shadow: 0 0 0 3px transparent; } }
+.card.destaque { animation: piscar 1.8s ease-out; }
+footer { text-align: center; margin-top: 32px; }
+.topo { background: var(--surface); border: 1px solid var(--ring); color: var(--ink); border-radius: 20px;
+  font-size: 14px; padding: 10px 22px; cursor: pointer; }
 .atualizar { float: right; font-size: 13px; padding: 5px 12px; margin-top: 2px; }
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 @media (max-width: 700px) {
@@ -121,6 +129,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   </section>
   <section id="agenda-full"><h2>Agenda completa (próximos 45 dias)</h2><div class="card"><div id="agenda-tbl"></div>
     <div class="note">“~” = data estimada pelo padrão histórico (BCB, FGV e FipeZap não publicam calendário em API). IBGE e Copom = datas oficiais.</div></div></section>
+  <footer><button class="topo" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑ Voltar ao topo</button></footer>
 </main>
 <script>/*ECHARTS*/</script>
 <script>
@@ -262,12 +271,12 @@ document.getElementById('upd').textContent = DADOS.atualizado.split(' ')[0].spli
     const un = s.unidade.startsWith('%') ? '%' : '';
     if (s.unidade !== '%' && s.unidade.startsWith('%')) lab += ` (${s.unidade.slice(1).trim()})`;
     const dTxt = delta == null ? '' : `${delta >= 0 ? '▲' : '▼'} ${nf(Math.abs(delta), dec)} vs anterior`;
-    el.insertAdjacentHTML('beforeend', `<div class="card kpi"><div class="l">${lab} · ${rotulo(p, s.freq)}</div>
+    el.insertAdjacentHTML('beforeend', `<div class="card kpi" data-ir="${id}"><div class="l">${lab} · ${rotulo(p, s.freq)}</div>
       <div class="v">${nf(v, dec)}${un}</div><div class="d l">${dTxt}</div></div>`);
   });
   const u = DADOS.ultimos || {};
-  if (u['Selic meta']) el.insertAdjacentHTML('beforeend', `<div class="card kpi"><div class="l">Selic meta (vigente)</div><div class="v">${nf(u['Selic meta'])}%</div><div class="d l">vigente até a próxima reunião</div></div>`);
-  if (u['Dólar PTAX']) el.insertAdjacentHTML('beforeend', `<div class="card kpi"><div class="l">Dólar PTAX · ${u['Dólar PTAX (data)']}</div><div class="v">R$ ${nf(u['Dólar PTAX'], 4)}</div><div class="d l">último fechamento</div></div>`);
+  if (u['Selic meta']) el.insertAdjacentHTML('beforeend', `<div class="card kpi" data-ir="selic"><div class="l">Selic meta (vigente)</div><div class="v">${nf(u['Selic meta'])}%</div><div class="d l">vigente até a próxima reunião</div></div>`);
+  if (u['Dólar PTAX']) el.insertAdjacentHTML('beforeend', `<div class="card kpi" data-ir="dolar"><div class="l">Dólar PTAX · ${u['Dólar PTAX (data)']}</div><div class="v">R$ ${nf(u['Dólar PTAX'], 4)}</div><div class="d l">último fechamento</div></div>`);
 })();
 
 // ----------------------------------------------------------- gráficos
@@ -367,7 +376,7 @@ SECOES.forEach(([id, titulo, defs]) => {
   defs.forEach(def => {
     const ids = def.s.filter(x => S[x]); if (!ids.length) return;
     const s0 = S[ids[0]], d = s0.dados, [p, v] = d[d.length - 1];
-    const card = document.createElement('div'); card.className = 'card';
+    const card = document.createElement('div'); card.className = 'card'; card.dataset.series = ' ' + ids.join(' ') + ' ';
     const fontes = [...new Set(ids.map(x => S[x].fonte.replace(' (calc.)', '')))].join(', ');
     card.innerHTML = `<button class="btn">Tabela</button><h3>${def.t}</h3>
       <div class="meta">${s0.unidade} · ${rotulo(d[0][0], s0.freq)} a ${rotulo(p, s0.freq)} · último: <b>${nf(v, decimais(s0))}</b> · ${fontes}</div>
@@ -388,6 +397,14 @@ SECOES.forEach(([id, titulo, defs]) => {
   });
 });
 addEventListener('resize', () => charts.forEach(c => c.resize()));
+
+// tocar num quadrado do resumo leva ao gráfico com o histórico do indicador
+document.getElementById('kpis').addEventListener('click', e => {
+  const k = e.target.closest('[data-ir]'); if (!k) return;
+  const alvo = document.querySelector(`#secoes .card[data-series*=" ${k.dataset.ir} "]`); if (!alvo) return;
+  alvo.scrollIntoView({behavior: 'smooth', block: 'center'});
+  alvo.classList.remove('destaque'); void alvo.offsetWidth; alvo.classList.add('destaque');
+});
 
 // ----------------------------------------------------------- Focus
 (function () {
