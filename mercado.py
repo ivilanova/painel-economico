@@ -50,6 +50,16 @@ def montar():
     return titulo, linha_ibov + "\n" + linha_dolar + "\nVariação sobre o fechamento anterior."
 
 
+def ja_enviado(topico, hora):
+    """Evita aviso repetido quando a rotina é disparada mais de uma vez na mesma hora."""
+    try:
+        url = f"https://ntfy.sh/{topico}/json?poll=1&since=50m"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
+            return any(json.loads(l).get("title", "").startswith(hora + " ·") for l in r.read().decode().splitlines() if l)
+    except Exception:
+        return False
+
+
 def main():
     titulo, texto = montar()
     if not titulo:
@@ -58,6 +68,9 @@ def main():
     print(titulo, "\n" + texto)
     if "--enviar" in sys.argv:
         topico = os.environ["NTFY_TOPICO"]
+        if ja_enviado(topico, titulo.split(" ·")[0]):
+            print("aviso desta hora já enviado; nada a fazer.")
+            return
         corpo = json.dumps({"topic": topico, "title": titulo, "message": texto, "priority": 3,
                             "tags": ["money_with_wings"], "click": URL_APP}, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request("https://ntfy.sh/", data=corpo, headers={"Content-Type": "application/json"})

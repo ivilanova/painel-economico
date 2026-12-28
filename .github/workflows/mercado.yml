@@ -3,7 +3,7 @@ name: Aviso de mercado
 on:
   schedule:
     # de hora em hora, 10h às 18h de Brasília (13h–21h UTC), segunda a sexta
-    - cron: "0 13-21 * * 1-5"
+    - cron: "3 13-21 * * 1-5"
   workflow_dispatch:
 
 jobs:
