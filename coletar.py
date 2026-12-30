@@ -239,6 +239,93 @@ def texto_salario(series):
     return " · ".join(partes)
 
 
+# ---------------------------------------------------------------- Mercado: janelas de tempo
+JANELAS = ["dia", "mes", "ano", "12m", "24m", "36m", "60m", "120m"]
+
+
+def _menos_meses(d, n):
+    a, m = divmod(d.year * 12 + d.month - 1 - n, 12)
+    m += 1
+    dias = [31, 29 if a % 4 == 0 and (a % 100 or a % 400 == 0) else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    return date(a, m, min(d.day, dias[m - 1]))
+
+
+def janelas(obs, com_dia=True):
+    """obs: [(date, nível)] em ordem. Variação % do último nível contra o de referência de cada janela."""
+    import bisect
+    datas = [d for d, _ in obs]
+    D, ult = obs[-1]
+
+    def ref_ate(lim, incl):  # último nível com data < lim (ou <= lim)
+        i = (bisect.bisect_right if incl else bisect.bisect_left)(datas, lim) - 1
+        return obs[i][1] if i >= 0 else None
+
+    refs = {"dia": obs[-2][1] if com_dia and len(obs) > 1 else None,
+            "mes": ref_ate(D.replace(day=1), False),
+            "ano": ref_ate(date(D.year, 1, 1), False)}
+    for n in (12, 24, 36, 60, 120):
+        refs[f"{n}m"] = ref_ate(_menos_meses(D, n), True) if datas[0] <= _menos_meses(D, n) else None
+    return {k: (round((ult / r - 1) * 100, 2) if r else None) for k, r in refs.items()}
+
+
+def _yahoo_diario(ticker):
+    y = json.loads(baixar(f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=11y&interval=1d"))
+    r = y["chart"]["result"][0]
+    obs = {}
+    for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]):
+        if c is not None:
+            obs[datetime.fromtimestamp(t, BRT).date()] = c
+    m = r["meta"]
+    quando = datetime.fromtimestamp(m["regularMarketTime"], BRT)
+    obs[quando.date()] = m["regularMarketPrice"]
+    return sorted(obs.items()), quando
+
+
+def _sgs_diario(codigo):
+    hoje = datetime.now(BRT).date()
+    out = []
+    for ini, fim in [(hoje.replace(year=hoje.year - 11), hoje.replace(year=hoje.year - 5)),
+                     (hoje.replace(year=hoje.year - 5) + timedelta(days=1), hoje)]:
+        url = (f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados?formato=json"
+               f"&dataInicial={ini:%d/%m/%Y}&dataFinal={fim:%d/%m/%Y}")
+        for p in json.loads(baixar(url)):
+            d, m, a = map(int, p["data"].split("/"))
+            out.append((date(a, m, d), float(p["valor"])))
+    return sorted(set(out))
+
+
+def mercado_janelas(series):
+    linhas = []
+    for nome, tic, un in [("Ibovespa", "%5EBVSP", "pts"), ("Dólar (à vista)", "BRL%3DX", "R$")]:
+        try:
+            obs, quando = _yahoo_diario(tic)
+            linhas.append({"nome": nome, "atual": obs[-1][1], "un": un, "data": quando.strftime("%d/%m %H:%M"),
+                           "v": janelas(obs), "tipo": "var"})
+        except Exception as e:
+            print(f"  ERRO mercado {nome}: {e}")
+    for nome, cod, atual_cod in [("Selic", 11, 432), ("CDI (DI)", 12, None)]:
+        try:
+            taxas = _sgs_diario(cod)
+            idx, i = [], 1.0
+            for d, r in taxas:
+                i *= 1 + r / 100
+                idx.append((d, i))
+            atual = sgs_ultimo(atual_cod)[1] if atual_cod else ((1 + taxas[-1][1] / 100) ** 252 - 1) * 100
+            linhas.append({"nome": nome, "atual": round(atual, 2), "un": "% a.a.", "data": f"{taxas[-1][0]:%d/%m}",
+                           "v": janelas(idx), "tipo": "acum"})
+        except Exception as e:
+            print(f"  ERRO mercado {nome}: {e}")
+    if "ipca_m" in series:
+        idx, i = [], 1.0
+        for p, v in series["ipca_m"]["dados"]:
+            i *= 1 + v / 100
+            idx.append((date(int(p[:4]), int(p[5:7]), 1), i))
+        d = idx[-1][0]
+        linhas.append({"nome": "IPCA (inflação)", "atual": series["ipca_12m"]["dados"][-1][1] if "ipca_12m" in series else None,
+                       "un": "% 12m", "data": f"{d:%m/%Y}", "v": janelas(idx, com_dia=False), "tipo": "acum"})
+    return {"colunas": JANELAS, "linhas": linhas}
+
+
 def coletar():
     antigo = json.loads(ARQ.read_text(encoding="utf-8")) if ARQ.exists() else {"series": {}}
     series = {}
@@ -379,8 +466,14 @@ def coletar():
                 n["nota"] = texto_salario(series)
             novidades.append(n)
 
+    try:
+        mj = mercado_janelas(series)
+        print("  ok mercado (janelas)")
+    except Exception as e:
+        print("  ERRO mercado (janelas):", e)
+        mj = antigo.get("mercado")
     out = {"pais": "Brasil", "atualizado": datetime.now(BRT).strftime("%Y-%m-%d %H:%M"),
-           "series": series, "ultimos": ultimos, "focus": fc,
+           "series": series, "ultimos": ultimos, "focus": fc, "mercado": mj,
            "historico_novidades": (novidades + antigo.get("historico_novidades", []))[:60]}
     for n in novidades:
         n["detectado"] = out["atualizado"]
