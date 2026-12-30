@@ -164,7 +164,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const td = (v, d, neg = v != null && v < 0) => `<td${neg ? ' class="neg"' : ''}>`; // célula vermelha se negativa
 const nf = (v, d=2) => v == null ? '–' : v.toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
-function decimais(s) { const u = s.unidade; return (u === 'pontos' || u.startsWith('US$ milhões') || u === 'R$/m²') ? 0 : (u === 'R$/US$' ? 4 : 2); }
+function decimais(s) { const u = s.unidade; return (u === 'pontos' || u.startsWith('US$ milhões') || u === 'R$/m²' || u === 'R$' || u === 'US$') ? 0 : (u === 'R$/US$' ? 4 : 2); }
 function rotulo(p, f) {
   const [a, m] = p.split('-').map(Number);
   if (f === 'A') return String(a);
@@ -343,7 +343,7 @@ function grafico(el, def) {
   ch.setOption({
     animation: false, color: PAL, backgroundColor: 'transparent',
     textStyle: {fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif', color: INK2},
-    grid: {left: 8, right: 16, top: multi ? 34 : 14, bottom: TOQUE ? 70 : 56, containLabel: true},
+    grid: {left: 8, right: 30, top: multi ? 34 : 14, bottom: TOQUE ? 70 : 56, containLabel: true},
     legend: multi ? {top: 0, left: 0, icon: 'roundRect', itemWidth: 12, itemHeight: 4, textStyle: {color: INK2, fontSize: 12},
       formatter: n => `${n}: ${lastVal[n]}`} : undefined,
     tooltip: {trigger: 'axis', axisPointer: {type: tipo === 'bar' ? 'shadow' : 'line', lineStyle: {color: AXIS}},
@@ -464,9 +464,9 @@ document.getElementById('kpis').addEventListener('click', e => {
     ['reservas', 'Reservas internacionais', 'US$ mi', 'ult', 0],
     ['# Trabalho'],
     ['desemprego', 'Desemprego (PNAD)', '%', 'ult', 1],
-    ['salario_min', 'Salário mínimo nominal', 'R$', 'ult', 2],
-    ['salario_real', 'Salário mínimo real (R$ de hoje)', 'R$', 'ult', 2],
-    ['salario_usd', 'Salário mínimo em dólar', 'US$', 'ult', 2],
+    ['salario_min', 'Salário mínimo nominal', 'R$', 'ult', 0],
+    ['salario_real', 'Salário mínimo real (R$ de hoje)', 'R$', 'ult', 0],
+    ['salario_usd', 'Salário mínimo em dólar', 'US$', 'ult', 0],
     ['# Crédito e endividamento'],
     ['inad_total', 'Inadimplência – total', '%', 'ult', 2],
     ['inad_pf', 'Inadimplência – famílias (PF)', '%', 'ult', 2],
