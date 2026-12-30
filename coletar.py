@@ -223,6 +223,22 @@ def var12(serie):
 
 
 # ---------------------------------------------------------------- principal
+def texto_salario(series):
+    """Ex.: 'R$ 1.621 · em dólar US$ 286 (nov/2026) · real: +2,2% em 12 meses'."""
+    f = lambda v: f"{v:,.0f}".replace(",", ".")
+    nom = series["salario_min"]["dados"]
+    partes = [f"R$ {f(nom[-1][1])}"]
+    usd = series.get("salario_usd", {}).get("dados")
+    if usd:
+        p = usd[-1][0]
+        partes.append(f"em dólar US$ {f(usd[-1][1])} ({p[5:7]}/{p[:4]})")
+    real = series.get("salario_real", {}).get("dados")
+    if real and len(real) > 12:
+        var = (real[-1][1] / real[-13][1] - 1) * 100
+        partes.append(f"ganho real em 12 meses: {var:+.1f}%".replace(".", ","))
+    return " · ".join(partes)
+
+
 def coletar():
     antigo = json.loads(ARQ.read_text(encoding="utf-8")) if ARQ.exists() else {"series": {}}
     series = {}
@@ -350,9 +366,18 @@ def coletar():
     for sid, s in series.items():
         velho = antigo["series"].get(sid)
         if velho and s["dados"] and velho["dados"] and s["dados"][-1][0] > velho["dados"][-1][0]:
-            novidades.append({"id": sid, "nome": s["nome"], "periodo": s["dados"][-1][0],
-                              "valor": s["dados"][-1][1], "anterior": velho["dados"][-1][1],
-                              "unidade": s["unidade"], "freq": s["freq"]})
+            # salário mínimo: avisa só quando muda de valor (reajuste); real e em dólar vão junto
+            if sid in ("salario_real", "salario_usd"):
+                continue
+            if sid == "salario_min" and s["dados"][-1][1] == velho["dados"][-1][1]:
+                continue
+            n = {"id": sid, "nome": s["nome"], "periodo": s["dados"][-1][0],
+                 "valor": s["dados"][-1][1], "anterior": velho["dados"][-1][1],
+                 "unidade": s["unidade"], "freq": s["freq"]}
+            if sid == "salario_min":
+                n["nome"] = "Salário mínimo – novo valor"
+                n["nota"] = texto_salario(series)
+            novidades.append(n)
 
     out = {"pais": "Brasil", "atualizado": datetime.now(BRT).strftime("%Y-%m-%d %H:%M"),
            "series": series, "ultimos": ultimos, "focus": fc,

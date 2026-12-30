@@ -45,6 +45,8 @@ def texto_alerta(eventos, novidades):
         linhas.append("SAIU (painel atualizado):")
         for n in novidades:
             linhas.append(f"  • {n['nome']}: {fmt(n['valor'], n['unidade'])} ({n['periodo']}; anterior {fmt(n['anterior'], n['unidade'])})")
+            if n.get("nota"):
+                linhas.append(f"    {n['nota']}")
     hoje = [e for e in eventos if e["dias"] == 0]
     if hoje:
         linhas.append("HOJE:")

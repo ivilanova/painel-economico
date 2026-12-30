@@ -122,6 +122,13 @@ def avisar(eventos, novidades):
     if manha:
         texto = texto_alerta(eventos, novidades)
         if texto.startswith("Nenhuma divulgação"):
+            texto = ""
+        try:
+            series = json.loads(coletar.ARQ.read_text(encoding="utf-8"))["series"]
+            texto = (texto + "\n\n" if texto else "") + "Salário mínimo: " + coletar.texto_salario(series)
+        except Exception as e:
+            print("  salário mínimo fora do aviso:", e)
+        if not texto:
             return
         titulo, prioridade, tags = "Painel Econômico – agenda do dia", 3, ["calendar"]
     else:
