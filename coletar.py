@@ -59,6 +59,7 @@ SGS = [
     ("Atividade", 4380, "pib_mensal", "PIB mensal (valores correntes)", "R$ bilhões", "M"),
     ("Atividade", 24363, "ibcbr", "IBC-Br (prévia do PIB, dessaz.)", "índice", "M"),
     ("Trabalho", 24369, "desemprego", "Taxa de desocupação (PNAD)", "%", "M"),
+    ("Trabalho", 1619, "salario_min", "Salário mínimo nominal", "R$", "M"),
     ("Inflação", 433, "ipca_m", "IPCA – variação mensal", "%", "M"),
     ("Inflação", 13522, "ipca_12m", "IPCA – acumulado 12 meses", "%", "M"),
     ("Inflação", 189, "igpm_m", "IGP-M – variação mensal", "%", "M"),
@@ -85,7 +86,7 @@ SGS = [
 ]
 ESCALA = {"pib_rs_anual": 1e-12, "pib_mensal": 1e-3}
 # Antes do Plano Real (jul/1994) o BCB publica valores em cruzeiros reais: 1 real = 2.750 CR$.
-EM_CRUZEIRO_REAL = {"dolar"}
+EM_CRUZEIRO_REAL = {"dolar", "salario_min"}
 
 
 # ---------------------------------------------------------------- IBGE / SIDRA
@@ -250,6 +251,20 @@ def coletar():
         add("igpm_12m", "Inflação", "IGP-M – acumulado 12 meses", "%", "M",
             acum12(sgs(189, "01/01/1993")), "BCB/SGS 189 (calc.)")
         add("igpm_ano", "Inflação", "IGP-M – no ano", "%", "A", anual(series["igpm_m"]["dados"], "comp"), "calc.")
+    if "salario_min" in series and "ipca_m" in series:
+        # Salário real: corrigido pelo IPCA até o último mês divulgado (R$ de hoje)
+        idx, i = {}, 1.0
+        for p, v in series["ipca_m"]["dados"]:
+            i *= 1 + v / 100
+            idx[p] = i
+        ult_p = max(idx)
+        sal = series["salario_min"]["dados"]
+        add("salario_real", "Trabalho", f"Salário mínimo real (R$ de {ult_p[5:7]}/{ult_p[:4]}, pelo IPCA)", "R$", "M",
+            [[p, v * i / idx.get(p, i)] for p, v in sal if p in idx or p > ult_p], "BCB/SGS 1619 e 433 (calc.)")
+    if "salario_min" in series and "dolar" in series:
+        dol = dict(series["dolar"]["dados"])
+        add("salario_usd", "Trabalho", "Salário mínimo em dólar (PTAX média do mês)", "US$", "M",
+            [[p, v / dol[p]] for p, v in series["salario_min"]["dados"] if dol.get(p)], "BCB/SGS 1619 e 3698 (calc.)")
     if "ipca_m" in series:
         add("ipca_ano", "Inflação", "IPCA – no ano", "%", "A", anual(series["ipca_m"]["dados"], "comp"), "calc.")
     for k, nome in [("bal_saldo", "Balança comercial – saldo anual"), ("bal_exp", "Exportações – total anual"),

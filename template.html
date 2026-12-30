@@ -224,6 +224,9 @@ const SECOES = [
   ]],
   ['trabalho', 'Mercado de trabalho', [
     {t: 'Taxa de desocupação (PNAD Contínua)', s: ['desemprego']},
+    {t: 'Salário mínimo nominal (R$)', s: ['salario_min']},
+    {t: 'Salário mínimo real – corrigido pelo IPCA (R$ de hoje)', s: ['salario_real']},
+    {t: 'Salário mínimo em dólar (US$)', s: ['salario_usd']},
   ]],
   ['imoveis', 'Imóveis – Rio de Janeiro e São Paulo (FipeZap residencial)', [
     {t: 'Preço de venda – variação em 12 meses × IPCA', s: ['imov_venda_12m_rj','imov_venda_12m_sp','ipca_12m'], n: ['Rio de Janeiro','São Paulo','IPCA 12m'], ini: '2009-01'},
@@ -266,7 +269,7 @@ document.getElementById('upd').textContent = DADOS.atualizado.split(' ')[0].spli
 // ----------------------------------------------------------- KPIs
 (function () {
   const ks = [['pib_var_anual','PIB (ano)'],['pib_tri_qoq','PIB trimestre'],['ipca_12m','IPCA 12m'],['igpm_12m','IGP-M 12m'],
-    ['selic','Selic efetiva'],['dolar','Dólar médio'],['ibovespa','Ibovespa'],['desemprego','Desemprego'],
+    ['selic','Selic efetiva'],['dolar','Dólar médio'],['ibovespa','Ibovespa'],['desemprego','Desemprego'],['salario_min','Salário mínimo'],['salario_usd','Salário mín. em US$'],
     ['taxa_invest','Taxa de investimento'],['inad_pf','Inadimplência PF'],['endiv_fam','Endividamento famílias'],
     ['divida_bruta','Dívida bruta'],['bal_saldo_ano','Saldo comercial (ano)'],['imov_venda_12m_rj','Imóveis RJ 12m'],
     ['imov_venda_12m_sp','Imóveis SP 12m'],['imov_aluguel_12m_rj','Aluguel RJ 12m'],['imov_aluguel_12m_sp','Aluguel SP 12m']];
@@ -461,6 +464,9 @@ document.getElementById('kpis').addEventListener('click', e => {
     ['reservas', 'Reservas internacionais', 'US$ mi', 'ult', 0],
     ['# Trabalho'],
     ['desemprego', 'Desemprego (PNAD)', '%', 'ult', 1],
+    ['salario_min', 'Salário mínimo nominal', 'R$', 'ult', 2],
+    ['salario_real', 'Salário mínimo real (R$ de hoje)', 'R$', 'ult', 2],
+    ['salario_usd', 'Salário mínimo em dólar', 'US$', 'ult', 2],
     ['# Crédito e endividamento'],
     ['inad_total', 'Inadimplência – total', '%', 'ult', 2],
     ['inad_pf', 'Inadimplência – famílias (PF)', '%', 'ult', 2],
