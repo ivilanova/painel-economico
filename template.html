@@ -264,18 +264,35 @@ document.getElementById('upd').textContent = DADOS.atualizado.split(' ')[0].spli
 (function () {
   const box = document.getElementById('alert-box');
   const fmtD = d => d.split('-').reverse().join('/');
+  // datas no formato dd/mmm/aa, a partir do dia da atualização (horário de Brasília)
+  const HOJE = DADOS.atualizado.slice(0, 10);
+  const somaDias = (iso, n) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const fmtC = iso => { const [a, m, d] = iso.split('-'); return `${d}/${MESES[+m - 1]}/${a.slice(2)}`; };
+  const saiu = n => `${n.nome}: <b style="display:inline">${nf(n.valor, decimais(n))} ${n.unidade}</b> (${rotulo(n.periodo, n.freq)}; anterior ${nf(n.anterior, decimais(n))})`;
+  const prev = e => `${e.estimada ? '~ ' : ''}${e.evento}${e.hora ? ' às ' + e.hora : ''} <span class="tag">(${e.fonte})</span>`;
+  const vazio = t => `<li class="tag">${t}</li>`;
   let html = '';
-  if (NOVIDADES.length) {
-    html += `<div class="alert novo"><b>Saiu hoje – painel já atualizado</b><ul>` + NOVIDADES.map(n =>
-      `<li>${n.nome}: <b style="display:inline">${nf(n.valor, decimais(n))} ${n.unidade}</b> (${rotulo(n.periodo, n.freq)}; anterior ${nf(n.anterior, decimais(n))})</li>`).join('') + `</ul></div>`;
-  }
-  const hoje = AGENDA.filter(e => e.dias === 0);
-  if (hoje.length) html += `<div class="alert hoje"><b>Hoje</b><ul>` + hoje.map(e =>
-    `<li>${e.estimada ? '~ ' : ''}${e.evento}${e.hora ? ' às ' + e.hora : ''} <span class="tag">(${e.fonte})</span></li>`).join('') + `</ul></div>`;
+
+  // últimos 7 dias: o que saiu (registrado pelo painel), por dia, do mais recente ao mais antigo
+  const ini = somaDias(HOJE, -7);
+  const hist = (DADOS.historico_novidades || []).filter(n => n.detectado && n.detectado.slice(0, 10) >= ini && n.detectado.slice(0, 10) < HOJE);
+  const dias = [...new Set(hist.map(n => n.detectado.slice(0, 10)))].sort().reverse();
+  html += `<div class="alert novo"><b>Últimos 7 dias (desde ${fmtC(ini)})</b><ul>` +
+    (dias.length ? dias.map(d => `<li><b style="display:inline">${fmtC(d)}</b><ul>` + hist.filter(n => n.detectado.startsWith(d)).map(n => `<li>${saiu(n)}</li>`).join('') + '</ul></li>').join('')
+                 : vazio('Nenhum dado novo nos últimos 7 dias.')) + '</ul></div>';
+
+  // hoje: o que já saiu e o que está previsto
+  const hojeAg = AGENDA.filter(e => e.dias === 0);
+  const saiuHoje = (DADOS.historico_novidades || []).filter(n => n.detectado && n.detectado.startsWith(HOJE));
+  html += `<div class="alert hoje"><b>Hoje (${fmtC(HOJE)})</b><ul>` +
+    saiuHoje.map(n => `<li>Saiu: ${saiu(n)}</li>`).join('') + hojeAg.map(e => `<li>Previsto: ${prev(e)}</li>`).join('') +
+    (saiuHoje.length || hojeAg.length ? '' : vazio('Nenhuma divulgação prevista para hoje.')) + '</ul></div>';
+
+  // próximos 7 dias
   const prox = AGENDA.filter(e => e.dias > 0 && e.dias <= 7 && !e.evento.startsWith('Boletim Focus'));
-  if (prox.length) html += `<div class="alert prox"><b>Próximos 7 dias</b><ul>` + prox.map(e =>
-    `<li>Daqui a ${e.dias} dia${e.dias > 1 ? 's' : ''} (${fmtD(e.data)}): ${e.estimada ? '~ ' : ''}${e.evento} <span class="tag">(${e.fonte})</span></li>`).join('') + `</ul></div>`;
-  if (!html) html = '<div class="note">Nenhum alerta para hoje.</div>';
+  html += `<div class="alert prox"><b>Próximos 7 dias (até ${fmtC(somaDias(HOJE, 7))})</b><ul>` +
+    (prox.length ? prox.map(e => `<li>${fmtC(e.data)} (em ${e.dias} dia${e.dias > 1 ? 's' : ''}): ${prev(e)}</li>`).join('')
+                 : vazio('Nenhuma divulgação prevista.')) + '</ul></div>';
   box.innerHTML = html;
 
   document.getElementById('agenda-tbl').innerHTML = '<table><tr><th>Data</th><th>Em</th><th>Evento</th><th>Fonte</th></tr>' +
@@ -319,6 +336,7 @@ document.getElementById('upd').textContent = DADOS.atualizado.split(' ')[0].spli
     ['endiv_fam','Endividamento famílias'],['divida_bruta','Dívida bruta'],['bal_saldo_ano','Saldo comercial (ano)']];
   const el = document.getElementById('kpis');
   const u = DADOS.ultimos || {};
+  const PCT = ['ibovespa', 'dolar', 'salario_min', 'salario_usd'];   // variação em % (o valor absoluto vai entre parênteses)
   ks.forEach(([id, lab]) => {
     if (id === '_selic_meta') { if (u['Selic meta']) el.insertAdjacentHTML('beforeend', `<div class="card kpi" data-ir="selic"><div class="l">Selic meta (vigente)</div><div class="v">${nf(u['Selic meta'])}%</div><div class="d l">vigente até a próxima reunião</div></div>`); return; }
     if (id === '_ptax') { if (u['Dólar PTAX']) el.insertAdjacentHTML('beforeend', `<div class="card kpi" data-ir="dolar"><div class="l">Dólar PTAX · ${u['Dólar PTAX (data)']}</div><div class="v">R$ ${nf(u['Dólar PTAX'], 4)}</div><div class="d l">último fechamento</div></div>`); return; }
@@ -327,7 +345,7 @@ document.getElementById('upd').textContent = DADOS.atualizado.split(' ')[0].spli
     const dec = decimais(s), delta = ant == null ? null : v - ant;
     const un = s.unidade.startsWith('%') ? '%' : '';
     if (s.unidade !== '%' && s.unidade.startsWith('%')) lab += ` (${s.unidade.slice(1).trim()})`;
-    const dTxt = delta == null ? '' : `<span class="${delta > 0 ? 'sobe' : delta < 0 ? 'desce' : ''}">${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${nf(Math.abs(delta), dec)}${s.unidade.startsWith('%') ? ' p.p.' : ''}</span> vs ${rotulo(d[d.length - 2][0], s.freq)}`;
+    const dTxt = delta == null ? '' : `<span class="${delta > 0 ? 'sobe' : delta < 0 ? 'desce' : ''}">${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${PCT.includes(id) && ant && delta ? nf(Math.abs(delta / ant * 100), 2) + '%</span> <span class="tag">(' + (delta > 0 ? '+' : delta < 0 ? '−' : '') + nf(Math.abs(delta), dec) + ')</span><span>' : nf(Math.abs(delta), dec)}${s.unidade.startsWith('%') ? ' p.p.' : ''}</span> vs ${rotulo(d[d.length - 2][0], s.freq)}`;
     el.insertAdjacentHTML('beforeend', `<div class="card kpi" data-ir="${id}"><div class="l">${lab} · ${rotulo(p, s.freq)}</div>
       <div class="v${v < 0 ? ' desce' : ''}">${nf(v, dec)}${un}</div><div class="d l">${dTxt}</div></div>`);
   });
