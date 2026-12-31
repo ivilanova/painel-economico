@@ -112,6 +112,23 @@ def ja_enviado(topico, titulo):
         return False
 
 
+def texto_mercado(m):
+    """Tabela de mercado em texto, uma linha por índice (para o aviso das 8h)."""
+    if not m or not m.get("linhas"):
+        return ""
+    nomes = {"dia": "dia", "mes": "mês", "ano": "ano"}
+    pct = lambda v: "–" if v is None else (f"{v:+.2f}%" if abs(v) >= 0.005 else "0,00%").replace(".", ",")
+    num = lambda v, d: f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    curto = {"Dólar (à vista)": "Dólar", "CDI (DI)": "CDI", "IPCA (inflação)": "IPCA"}
+    linhas = ["MERCADO"]
+    for l in m["linhas"]:
+        atual = (num(l["atual"], 0) if l["un"] == "pts" else "R$ " + num(l["atual"], 4) if l["un"] == "R$"
+                 else num(l["atual"], 2) + "%" + (" a.a." if l["un"] == "% a.a." else " 12m"))
+        jan = " · ".join(f"{nomes.get(c, c)} {pct(l['v'].get(c))}" for c in m["colunas"] if l["v"].get(c) is not None)
+        linhas.append(f"• {curto.get(l['nome'], l['nome'])} {atual} ({l['data']}): {jan}")
+    return "\n".join(linhas)
+
+
 def avisar(eventos, novidades):
     """De manhã: resumo do dia. Nas demais rodadas: só se saiu dado novo."""
     topico = os.environ.get("NTFY_TOPICO")
@@ -124,10 +141,13 @@ def avisar(eventos, novidades):
         if texto.startswith("Nenhuma divulgação"):
             texto = ""
         try:
-            series = json.loads(coletar.ARQ.read_text(encoding="utf-8"))["series"]
-            texto = (texto + "\n\n" if texto else "") + "Salário mínimo: " + coletar.texto_salario(series)
+            dados_arq = json.loads(coletar.ARQ.read_text(encoding="utf-8"))
+            texto = (texto + "\n\n" if texto else "") + "Salário mínimo: " + coletar.texto_salario(dados_arq["series"])
+            mercado = texto_mercado(dados_arq.get("mercado"))
+            if mercado:
+                texto = mercado + "\n\n" + texto
         except Exception as e:
-            print("  salário mínimo fora do aviso:", e)
+            print("  mercado/salário fora do aviso:", e)
         if not texto:
             return
         titulo, prioridade, tags = "Painel Econômico – agenda do dia", 3, ["calendar"]
