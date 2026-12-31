@@ -327,7 +327,7 @@ document.getElementById('upd').textContent = DADOS.atualizado.split(' ')[0].spli
     const dec = decimais(s), delta = ant == null ? null : v - ant;
     const un = s.unidade.startsWith('%') ? '%' : '';
     if (s.unidade !== '%' && s.unidade.startsWith('%')) lab += ` (${s.unidade.slice(1).trim()})`;
-    const dTxt = delta == null ? '' : `<span class="${delta > 0 ? 'sobe' : delta < 0 ? 'desce' : ''}">${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${nf(Math.abs(delta), dec)}</span> vs anterior`;
+    const dTxt = delta == null ? '' : `<span class="${delta > 0 ? 'sobe' : delta < 0 ? 'desce' : ''}">${delta > 0 ? '▲' : delta < 0 ? '▼' : '='} ${nf(Math.abs(delta), dec)}${s.unidade.startsWith('%') ? ' p.p.' : ''}</span> vs ${rotulo(d[d.length - 2][0], s.freq)}`;
     el.insertAdjacentHTML('beforeend', `<div class="card kpi" data-ir="${id}"><div class="l">${lab} · ${rotulo(p, s.freq)}</div>
       <div class="v${v < 0 ? ' desce' : ''}">${nf(v, dec)}${un}</div><div class="d l">${dTxt}</div></div>`);
   });
