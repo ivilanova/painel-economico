@@ -74,16 +74,20 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--ink2); f
 .tag { font-size: 11px; color: var(--ink2); }
 .big-table { max-height: 640px; overflow: auto; }
 .note { color: var(--ink2); font-size: 12px; margin-top: 8px; }
-#focus-tbl, #agenda-tbl, #mercado-tbl { overflow-x: auto; }
+#focus-tbl, #agenda-tbl, #mercado-tbl .rolar { overflow-x: auto; }
 #mercado-tbl table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 #mercado-tbl th, #mercado-tbl td { padding: 7px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); font-size: 14px; }
 #mercado-tbl th { font-size: 12px; color: var(--ink2, #666); font-weight: 600; }
-#mercado-tbl td:first-child, #mercado-tbl th:first-child { text-align: left; position: sticky; left: 0; background: var(--card, #fff); font-weight: 600; }
+#mercado-tbl td:first-child, #mercado-tbl th:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); font-weight: 600; }
 #mercado-tbl td.at { font-weight: 600; }
 #mercado-tbl td.pos { color: #257de0; } #mercado-tbl td.neg { color: #d92d2e; }
 #mercado-tbl .data { display: block; font-size: 11px; font-weight: 400; color: #888; }
 #mercado-tbl table.estreita th, #mercado-tbl table.estreita td { padding: 6px 2px; font-size: 12px; letter-spacing: -0.2px; }
 #mercado-tbl table.estreita th { text-align: right; }
+@media (max-width: 700px) {
+  #mercado-tbl th, #mercado-tbl td { padding: 6px 5px; font-size: 12.5px; }
+  #mercado-tbl td:first-child { box-shadow: 2px 0 3px rgba(0,0,0,0.06); }
+}
 #mercado-tbl .nota { font-size: 12px; color: #888; margin-top: 8px; line-height: 1.4; }
 @media (prefers-color-scheme: dark) { #mercado-tbl td.pos { color: #4f9ef0; } #mercado-tbl td.neg { color: #ef6a6b; } }
 #agenda-tbl td:nth-child(3) { white-space: normal; min-width: 160px; }
@@ -287,18 +291,18 @@ document.getElementById('upd').textContent = DADOS.atualizado.split(' ')[0].spli
   const cel = v => v == null ? '<td>–</td>' : `<td class="${v > 0.004 ? 'pos' : v < -0.004 ? 'neg' : ''}">${v > 0.004 ? '+' : ''}${nf(Math.abs(v) < 0.005 ? 0 : v, 2)}%</td>`;
   const nota = '<div class="nota">Ibovespa e dólar: variação de preço (Yahoo Finance; Ibovespa com ~15 min de atraso). ' +
     'Selic, CDI e IPCA: acumulado no período (BCB). Mês e Ano = desde o fim do mês e do ano anteriores; 12 a 120 m = últimos meses. ' +
-    'Atualiza às 8h, 12h e 19h' + (M.linhas[0].data.includes(' ') ? ` (última cotação às ${M.linhas[0].data.split(' ')[1]})` : '') + '.</div>';
+    'Arraste a tabela para o lado para ver os demais períodos. Atualiza às 8h, 12h e 19h' + (M.linhas[0].data.includes(' ') ? ` (última cotação às ${M.linhas[0].data.split(' ')[1]})` : '') + '.</div>';
   const curto = {'Dólar (à vista)': 'Dólar', 'CDI (DI)': 'CDI', 'IPCA (inflação)': 'IPCA'};
   const sufixo = l => l.un === '% a.a.' ? ' a.a.' : l.un === '% 12m' ? ' 12m' : '';
   const desenhar = () => {
-    if (matchMedia('(max-width: 700px)').matches) {   // celular: períodos nas linhas, indicadores nas colunas
+    if (false) {   // (versão invertida desativada: índices sempre nas linhas)   // celular: períodos nas linhas, indicadores nas colunas
       el.innerHTML = '<table class="estreita"><tr><th></th>' + M.linhas.map(l => `<th>${curto[l.nome] || l.nome}<span class="data">${l.data.split(' ')[0]}</span></th>`).join('') + '</tr>' +
         `<tr><td>Atual</td>` + M.linhas.map(l => `<td class="at">${l.un === 'R$' ? nf(l.atual, 4) : atual(l)}</td>`).join('') + '</tr>' +
         M.colunas.map(c => `<tr><td>${cab[c] || c}</td>` + M.linhas.map(l => cel(l.v[c])).join('') + '</tr>').join('') + '</table>' + nota;
     } else {
-      el.innerHTML = '<table><tr><th></th><th>Atual</th>' + M.colunas.map(c => `<th>${cab[c] || c}</th>`).join('') + '</tr>' +
+      el.innerHTML = '<div class="rolar"><table><tr><th></th><th>Atual</th>' + M.colunas.map(c => `<th>${cab[c] || c}</th>`).join('') + '</tr>' +
         M.linhas.map(l => `<tr><td>${l.nome}<span class="data">${l.data}</span></td><td class="at">${atual(l)}${sufixo(l)}</td>` +
-          M.colunas.map(c => cel(l.v[c])).join('') + '</tr>').join('') + '</table>' + nota;
+          M.colunas.map(c => cel(l.v[c])).join('') + '</tr>').join('') + '</table></div>' + nota;
     }
   };
   desenhar();
